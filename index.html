@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>手搖手帳 2026</title>
+    <!-- 基本手機桌面優化 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #1d4ed8;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px 16px 40px 16px;
+            line-height: 1.5;
+        }
+
+        .max-w { max-width: 480px; margin: 0 auto; }
+
+        /* Header Area */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .logo-group { display: flex; align-items: center; gap: 12px; }
+        .logo-icon { background: var(--primary); color: white; padding: 10px; border-radius: 14px; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); }
+        .logo-text h1 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -0.5px; }
+        .logo-text p { margin: 0; font-size: 10px; font-weight: bold; color: var(--primary); letter-spacing: 2px; text-transform: uppercase; }
+
+        /* Stats Grid */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+        .stat-card { background: var(--card); padding: 16px; border-radius: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .stat-card.blue { background: var(--primary); color: white; grid-column: span 2; }
+        .stat-label { font-size: 10px; font-weight: bold; opacity: 0.8; margin-bottom: 4px; text-transform: uppercase; }
+        .stat-value { font-size: 18px; font-weight: 800; }
+
+        /* Calendar */
+        .calendar-box { background: var(--card); border-radius: 30px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .nav-btn { background: #f8fafc; border: none; padding: 8px 12px; border-radius: 10px; cursor: pointer; color: var(--text-muted); }
+        .month-title { font-weight: 900; font-size: 18px; }
+        
+        .weekday-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 10px; text-align: center; font-size: 10px; font-weight: 900; color: #cbd5e1; }
+        .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+        .day-cell { 
+            aspect-ratio: 1; border-radius: 14px; background: #f8fafc; display: flex; flex-direction: column; 
+            align-items: center; justify-content: center; cursor: pointer; font-weight: bold; font-size: 14px; transition: 0.2s;
+        }
+        .day-cell.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); }
+        .day-dot { width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,0.6); margin-top: 2px; }
+
+        /* Modal */
+        .modal-overlay { 
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            display: none; align-items: flex-end; justify-content: center; z-index: 1000;
+        }
+        .modal-body { 
+            background: white; width: 100%; max-width: 480px; border-radius: 30px 30px 0 0; padding: 30px; 
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.1); animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        
+        .entry-card { background: #f8fafc; border-radius: 20px; padding: 16px; margin-bottom: 16px; border: 1px solid #f1f5f9; }
+        input { 
+            width: 100%; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; 
+            margin-bottom: 10px; font-size: 14px; outline: none; transition: 0.2s;
+        }
+        input:focus { border-color: var(--primary); }
+        .btn-main { 
+            background: var(--primary); color: white; border: none; width: 100%; padding: 16px; 
+            border-radius: 20px; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 20px rgba(59, 130, 246, 0.2);
+        }
+        .btn-add {
+            background: none; border: 2px dashed #cbd5e1; color: #94a3b8; width: 100%; padding: 12px;
+            border-radius: 18px; font-weight: bold; margin-bottom: 12px; cursor: pointer;
+        }
+        .remove-btn { color: #f87171; font-size: 12px; font-weight: bold; cursor: pointer; float: right; margin-bottom: 8px; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="max-w">
+    <header class="header">
+        <div class="logo-group">
+            <div class="logo-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"></path><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path><line x1="6" y1="2" x2="6" y2="4"></line><line x1="10" y1="2" x2="10" y2="4"></line><line x1="14" y1="2" x2="14" y2="4"></line></svg>
+            </div>
+            <div class="logo-text">
+                <h1>手搖手帳</h1>
+                <p>Status: Local Sync</p>
+            </div>
+        </div>
+        <button onclick="exportData()" style="background:white; border:none; padding:10px; border-radius:12px; box-shadow:0 2px 6px rgba(0,0,0,0.05);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        </button>
+    </header>
+
+    <div class="stats-grid">
+        <div class="stat-card blue">
+            <div class="stat-label">✨ 年度冠軍店家</div>
+            <div class="stat-value" id="topShop">尚未開始記錄</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">🥤 杯數</div>
+            <div class="stat-value" id="totalCups" style="color:var(--primary)">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">💰 支出</div>
+            <div class="stat-value" id="totalCost" style="color:var(--primary)">$0</div>
+        </div>
+    </div>
+
+    <div class="calendar-box">
+        <div class="cal-nav">
+            <button class="nav-btn" onclick="changeMonth(-1)">◀</button>
+            <div class="month-title" id="monthDisplay">2026 / 01</div>
+            <button class="nav-btn" onclick="changeMonth(1)">▶</button>
+        </div>
+        <div class="weekday-row">
+            <div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div>
+        </div>
+        <div class="days-grid" id="calendarGrid"></div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div id="modal" class="modal-overlay" onclick="if(event.target==this) closeModal()">
+    <div class="modal-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h2 id="modalTitle" style="margin:0; font-weight:900;">1 月 1 日</h2>
+            <button onclick="closeModal()" style="background:#f1f5f9; border:none; border-radius:50%; width:36px; height:36px; font-weight:bold; color:#94a3b8;">✕</button>
+        </div>
+        
+        <div id="drinkList" style="max-h: 50vh; overflow-y: auto; padding-bottom: 10px;">
+            <!-- Inputs injected here -->
+        </div>
+
+        <button class="btn-add" id="addBtn" onclick="addDrink()">+ 增加一筆紀錄</button>
+        <button class="btn-main" onclick="closeModal()">儲存今日數據</button>
+    </div>
+</div>
+
+<script>
+    let dateObj = new Date();
+    let selectedKey = '';
+    const DB_KEY = 'Beverage_2026_Stable';
+    let data = JSON.parse(localStorage.getItem(DB_KEY) || '{}');
+
+    function init() {
+        renderCalendar();
+        updateStats();
+    }
+
+    function renderCalendar() {
+        const year = dateObj.getFullYear();
+        const month = dateObj.getMonth();
+        document.getElementById('monthDisplay').innerText = `${year} / ${String(month + 1).padStart(2, '0')}`;
+        
+        const firstDay = new Date(year, month, 1).getDay();
+        const lastDate = new Date(year, month + 1, 0).getDate();
+        
+        const grid = document.getElementById('calendarGrid');
+        grid.innerHTML = '';
+        
+        for(let i=0; i<firstDay; i++) grid.innerHTML += '<div></div>';
+        
+        for(let d=1; d<=lastDate; d++) {
+            const key = `${year}-${month+1}-${d}`;
+            const drinks = data[key] || [];
+            const hasData = drinks.length > 0;
+            grid.innerHTML += `
+                <div class="day-cell ${hasData ? 'active' : ''}" onclick="openModal('${key}')">
+                    ${d}
+                    ${hasData ? '<div class="day-dot"></div>' : ''}
+                </div>
+            `;
+        }
+    }
+
+    function updateStats() {
+        let total = 0, cost = 0, shops = {};
+        Object.values(data).flat().forEach(d => {
+            total++;
+            cost += Number(d.price || 0);
+            if(d.shop) shops[d.shop] = (shops[d.shop] || 0) + 1;
+        });
+        const top = Object.entries(shops).sort((a,b)=>b[1]-a[1])[0]?.[0] || '無';
+        document.getElementById('topShop').innerText = top;
+        document.getElementById('totalCups').innerText = total;
+        document.getElementById('totalCost').innerText = `$${cost}`;
